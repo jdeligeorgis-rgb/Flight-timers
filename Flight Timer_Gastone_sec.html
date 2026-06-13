@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cockpit Multi-Timer Dashboard v2</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .clock-panel {
+            background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+            border: 2px solid #00e676;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-display {
+            font-size: 1.3rem;
+            color: #00e676;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            text-transform: capitalize;
+        }
+
+        .clock-time {
+            font-size: 3.5rem;
+            font-family: monospace;
+            font-weight: bold;
+            color: #ffffff;
+            line-height: 1;
+            margin: 5px 0;
+        }
+
+        .switch-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+            background: #151515;
+            padding: 6px 15px;
+            border-radius: 20px;
+            border: 1px solid #333;
+        }
+
+        .switch-label {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #aaaaaa;
+            transition: color 0.3s;
+        }
+
+        .switch-label.active {
+            color: #00e676;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #2196f3;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #00e676;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .section-title {
+            width: 100%;
+            max-width: 500px;
+            color: #00e676;
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin: 20px 0 10px 0;
+            border-bottom: 2px solid #2e2e2e;
+            padding-bottom: 5px;
+        }
+
+        .timers-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .timer-card {
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid #2e2e2e;
+            transition: border-color 0.3s;
+        }
+
+        .timer-card.alarm-active {
+            border-color: #ff1744;
+            animation: pulse-border 0.5s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            from { box-shadow: 0 0 5px #ff1744; }
+            to { box-shadow: 0 0 20px #ff1744; }
+        }
+
+        .timer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+
+        .timer-label {
+            font-size: 1.1rem;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .edit-title-btn {
+            background: none;
+            border: none;
+            color: #00e676;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 2px 5px;
+        }
+        .edit-title-btn:hover {
+            text-decoration: underline;
+        }
+
+        .timer-display {
+            font-size: 2.5rem;
+            font-family: monospace;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #ffffff;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-start { background-color: #00e676; color: #000000; }
+        .btn-start:hover { background-color: #00c853; }
+
+        .btn-stop { background-color: #ff1744; color: #ffffff; }
+        .btn-stop:hover { background-color: #d50000; }
+
+        .btn-reset-lap { background-color: #757575; color: #ffffff; }
+        .btn-reset-lap.lap-mode { background-color: #0288d1; color: #ffffff; }
+
+        .countdown-setup {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            background-color: #151515;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        .countdown-setup input {
+            width: 45px;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            padding: 6px;
+            text-align: center;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        .btn-set {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background-color: #2196f3;
+            color: white;
+            border-radius: 4px;
+            flex: none;
+        }
+
+        .log-container {
+            background-color: #151515;
+            border: 1px solid #282828;
+            border-radius: 6px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .log-title {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .clear-log {
+            color: #ff1744;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #222;
+            color: #dddddd;
+        }
+        
+        .log-entry .status-start { color: #00e676; font-weight: bold; }
+        .log-entry .status-stop { color: #ff1744; font-weight: bold; }
+        .log-entry .status-lap { color: #2196f3; font-weight: bold; }
+        .log-entry .status-reset { color: #757575; }
+        .log-entry .status-expired { color: #ff1744; font-weight: bold; animation: blink 0.5s infinite alternate; }
+
+        @keyframes blink { from { opacity: 1; } to { opacity: 0.4; } }
+        .log-container::-webkit-scrollbar { width: 6px; }
+        .log-container::-webkit-scrollbar-track { background: #151515; }
+        .log-container::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="clock-panel">
+        <div class="date-display" id="main-date-display">---, 00 --- 0000</div>
+        <div class="clock-time" id="main-clock-display">00:00:00</div>
+        
+        <div class="switch-container">
+            <span class="switch-label active" id="label-utc">UTC</span>
+            <label class="switch">
+                <input type="checkbox" id="time-mode-switch" onchange="toggleTimeMode()">
+                <span class="slider"></span>
+            </label>
+            <span class="switch-label" id="label-local">LOCAL</span>
+        </div>
+    </div>
+
+    <div class="section-title">Aviation Chronometers (Count Up)</div>
+    <div class="timers-container" id="countup-section"></div>
+
+    <div class="section-title">Aviation Timers (Count Down)</div>
+    <div class="timers-container" id="countdown-section"></div>
+
+    <script>
+        let isLocalMode = false;
+
+        function updateClock() {
+            const now = new Date();
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('main-date-display').textContent = now.toLocaleDateString('el-GR', dateOptions);
+            
+            let hours, minutes, seconds;
+            if (isLocalMode) {
+                hours = String(now.getHours()).padStart(2, '0');
+                minutes = String(now.getMinutes()).padStart(2, '0');
+                seconds = String(now.getSeconds()).padStart(2, '0');
+            } else {
+                hours = String(now.getUTCHours()).padStart(2, '0');
+                minutes = String(now.getUTCMinutes()).padStart(2, '0');
+                seconds = String(now.getUTCSeconds()).padStart(2, '0');
+            }
+            document.getElementById('main-clock-display').textContent = hours + ':' + minutes + ':' + seconds;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function getFormattedTimestamp() {
+            const now = new Date();
+            let hours, minutes, seconds, label;
+            if (isLocalMode) {
+                hours = String(now.getHours()).padStart(2, '0');
+                minutes = String(now.getMinutes()).padStart(2, '0');
+                seconds = String(now.getSeconds()).padStart(2, '0');
+                label = "Local";
+            } else {
+                hours = String(now.getUTCHours()).padStart(2, '0');
+                minutes = String(now.getUTCMinutes()).padStart(2, '0');
+                seconds = String(now.getUTCSeconds()).padStart(2, '0');
+                label = "UTC";
+            }
+            return hours + ':' + minutes + ':' + seconds + ' ' + label;
+        }
+
+        function toggleTimeMode() {
+            isLocalMode = document.getElementById('time-mode-switch').checked;
+            document.getElementById('label-utc').classList.toggle('active', !isLocalMode);
+            document.getElementById('label-local').classList.toggle('active', isLocalMode);
+            updateClock();
+        }
+
+        let audioCtx = null;
+        function playAlarmBeep() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(2200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch(e) { console.log("Audio context error"); }
+        }
+
+        function editTitle(domId) {
+            const titleElement = document.getElementById('title-' + domId);
+            const newTitle = prompt("Εισάγετε νέο τίτλο:", titleElement.textContent);
+            if (newTitle !== null && newTitle.trim() !== "") {
+                titleElement.textContent = newTitle.trim();
+            }
+        }
+
+        const initialTitlesUp = {
+            1: "BLOCK TIME (Engine Start - Stop)",
+            2: "FLIGHT TIME (Take Off & Landing)",
+            3: "LEG TIME (Time between Legs)",
+            4: "CIRCUIT TIME (Time Touch & Go)",
+            5: "TAXI TIME (Χρονόμετρο 5)"
+        };
+
+        const countUpTimers = {};
+        const countupContainer = document.getElementById('countup-section');
+
+        for (let i = 1; i <= 5; i++) {
+            countupContainer.innerHTML += 
+                '<div class="timer-card" id="timer-up-' + i + '">' +
+                    '<div class="timer-header">' +
+                        '<div class="timer-label" id="title-up-' + i + '">' + initialTitlesUp[i] + '</div>' +
+                        '<button class="edit-title-btn" onclick="editTitle(\'up-' + i + '\')">✏️ Αλλαγή</button>' +
+                    '</div>' +
+                    '<div class="timer-display" id="display-up-' + i + '">00:00:00</div>' +
+                    '<div class="button-group">' +
+                        '<button class="btn-start" onclick="startCountUp(' + i + ')">Start</button>' +
+                        '<button class="btn-stop" onclick="stopCountUp(' + i + ')">Stop</button>' +
+                        '<button class="btn-reset-lap" id="btn-up-action-' + i + '" onclick="handleUpResetOrLap(' + i + ')">Reset</button>' +
+                    '</div>' +
+                    '<div class="log-title">' +
+                        '<span>Καταγραφή Log</span>' +
+                        '<span class="clear-log" onclick="clearLog(\'up-' + i + '\', \'up\', ' + i + ')">Καθαρισμός</span>' +
+                    '</div>' +
+                    '<div class="log-container" id="log-up-' + i + '">' +
+                        '<div style="color: #444; font-style: italic;">Δεν υπάρχουν εγγραφές...</div>' +
+                    '</div>' +
+                '</div>';
+            countUpTimers[i] = { elapsedTime: 0, startTime: null, intervalId: null, running: false, lapCount: 0 };
+        }
+
+        function startCountUp(id) {
+            const t = countUpTimers[id];
+            if (t.running) return;
+            t.running = true;
+            t.startTime = Date.now() - t.elapsedTime;
+            document.getElementById('btn-up-action-' + id).textContent = "Lap";
+            document.getElementById('btn-up-action-' + id).classList.add("lap-mode");
+            addLogEntry('up-' + id, '<span class="status-start">[START]</span> [' + getFormattedTimestamp() + ']');
+
+            if (id === 1) {
+                startCountdown(2);
+            }
+
+            if (id === 2) {
+                startCountdown(1);
+            }
+
+            function update() {
+                if (!t.running) return;
+                t.elapsedTime = Date.now() - t.startTime;
+                document.getElementById('display-up-' + id).textContent = formatTimeToString(t.elapsedTime);
+                t.intervalId = requestAnimationFrame(update);
+            }
+            t.intervalId = requestAnimationFrame(update);
+        }
+
+        function stopCountUp(id) {
+            const t = countUpTimers[id];
+            if (!t.running) return;
+            t.running = false;
+            cancelAnimationFrame(t.intervalId);
+            document.getElementById('btn-up-action-' + id).textContent = "Reset";
+            document.getElementById('btn-up-action-' + id).classList.remove("lap-mode");
+            addLogEntry('up-' + id, '<span class="status-stop">[STOP]</span> [' + getFormattedTimestamp() + '] | Ώρα: ' + formatTimeToString(t.elapsedTime));
+
+            if (id === 1) {
+                addLogEntry('up-1', '<span class="status-stop">[ALL STOP]</span> Διακοπή όλων των οργάνων λόγω BLOCK TIME Shutdown.');
+                for (let i = 2; i <= 5; i++) {
+                    if (countUpTimers[i].running) stopCountUp(i);
+                }
+                for (let i = 1; i <= 3; i++) {
+                    if (countdownTimers[i].running) stopCountdown(i);
+                }
+            }
+
+            if (id === 2) {
+                autoResetCountdown(1);
+            }
+        }
+
+        function handleUpResetOrLap(id) {
+            const t = countUpTimers[id];
+            if (t.running) {
+                t.lapCount++;
+                addLogEntry('up-' + id, '<span class="status-lap">[LAP ' + t.lapCount + ']</span> [' + getFormattedTimestamp() + '] | Χρόνος: ' + formatTimeToString(t.elapsedTime));
+            } else {
+                if (t.elapsedTime > 0) addLogEntry('up-' + id, '<span class="status-reset">[RESET]</span> [' + getFormattedTimestamp() + ']');
+                t.elapsedTime = 0;
+                t.lapCount = 0;
+                document.getElementById('display-up-' + id).textContent = formatTimeToString(0);
+            }
+        }
+
+        const countdownTimers = {};
+        const countdownContainer = document.getElementById('countdown-section');
+
+        const initialTitlesDown = {
+            1: "OPERATION NORMAL (Αναφορά ATC)",
+            2: "FUEL ENDURANCE (Υπόλοιπο Καυσίμων)",
+            3: "HOLDING / APPROACH (Countdown Timer)"
+        };
+        
+        const defaultHours = { 1: 0, 2: 2, 3: 0 }; 
+        const defaultMinutes = { 1: 30, 2: 0, 3: 2 }; 
+        const defaultSeconds = { 1: 0, 2: 0, 3: 0 };
+
+        for (let i = 1; i <= 3; i++) {
+            const initMs = ((defaultHours[i] * 3600) + (defaultMinutes[i] * 60) + defaultSeconds[i]) * 1000;
+
+            countdownContainer.innerHTML += 
+                '<div class="timer-card" id="timer-down-' + i + '">' +
+                    '<div class="timer-header">' +
+                        '<div class="timer-label" id="title-down-' + i + '">' + initialTitlesDown[i] + '</div>' +
+                        '<button class="edit-title-btn" onclick="editTitle(\'down-' + i + '\')">✏️ Αλλαγή</button>' +
+                    '</div>' +
+                    '<div class="timer-display" id="display-down-' + i + '">' + formatTimeToString(initMs) + '</div>' +
+                    '<div class="countdown-setup" id="setup-down-' + i + '">' +
+                        '<input type="number" id="hrs-' + i + '" min="0" max="23" value="' + defaultHours[i] + '" placeholder="HH"> :' +
+                        '<input type="number" id="mins-' + i + '" min="0" max="59" value="' + defaultMinutes[i] + '" placeholder="MM"> :' +
+                        '<input type="number" id="secs-' + i + '" min="0" max="59" value="' + defaultSeconds[i] + '" placeholder="SS">' +
+                        '<button class="btn-set" onclick="setCountdown(' + i + ')">Set</button>' +
+                    '</div>' +
+                    '<div class="button-group">' +
+                        '<button class="btn-start" id="btn-start-down-' + i + '" onclick="startCountdown(' + i + ')">Start</button>' +
+                        '<button class="btn-stop" onclick="stopCountdown(' + i + ')">Stop</button>' +
+                        '<button class="btn-reset-lap" onclick="resetCountdown(' + i + ')">Reset</button>' +
+                    '</div>' +
+                    '<div class="log-title">' +
+                        '<span>Καταγραφή Log</span>' +
+                        '<span class="clear-log" onclick="clearLog(\'down-' + i + '\', \'down\', ' + i + ')">Καθαρισμός</span>' +
+                    '</div>' +
+                    '<div class="log-container" id="log-down-' + i + '">' +
+                        '<div style="color: #444; font-style: italic;">Δεν υπάρχουν εγγραφές...</div>' +
+                    '</div>' +
+                '</div>';
+            countdownTimers[i] = { duration: initMs, remainingTime: initMs, startTime: null, intervalId: null, running: false, alarmInterval: null };
+        }
+
+        function setCountdown(id) {
+            const t = countdownTimers[id];
+            if (t.running) return;
+
+            const h = parseInt(document.getElementById('hrs-' + id).value) || 0;
+            const m = parseInt(document.getElementById('mins-' + id).value) || 0;
+            const s = parseInt(document.getElementById('secs-' + id).value) || 0;
+
+            const totalMs = ((h * 3600) + (m * 60) + s) * 1000;
+            t.duration = totalMs;
+            t.remainingTime = totalMs;
+            document.getElementById('display-down-' + id).textContent = formatTimeToString(totalMs);
+        }
+
+        function startCountdown(id) {
+            const t = countdownTimers[id];
+            if (t.running || t.remainingTime <= 0) return;
+            
+            clearAlarmEffects(id);
+            t.running = true;
+            t.startTime = Date.now();
+            const initialRemaining = t.remainingTime;
+            
+            document.getElementById('setup-down-' + id).style.opacity = "0.4";
+            addLogEntry('down-' + id, '<span class="status-start">[START]</span> [' + getFormattedTimestamp() + '] | Στόχος: ' + formatTimeToString(t.duration));
+
+            function update() {
+                if (!t.running) return;
+                let passed = Date.now() - t.startTime;
+                t.remainingTime = initialRemaining - passed;
+
+                if (t.remainingTime <= 0) {
+                    t.remainingTime = 0;
+                    t.running = false;
+                    document.getElementById('display-down-' + id).textContent = formatTimeToString(0);
+                    
+                    triggerCountdownAlarm(id);
+                    
+                    if (id === 1) {
+                        addLogEntry('down-1', '<span class="status-expired">[LOOP RESET]</span> Αυτόματη επανεκκίνηση 30 λεπτών.');
+                        t.remainingTime = t.duration;
+                        setTimeout(function() {
+                            startCountdown(1);
+                        }, 1000); 
+                    }
+                    return;
+                }
+                document.getElementById('display-down-' + id).textContent = formatTimeToString(t.remainingTime);
+                t.intervalId = requestAnimationFrame(update);
+            }
+            t.intervalId = requestAnimationFrame(update);
+        }
+
+        function stopCountdown(id) {
+            const t = countdownTimers[id];
+            clearAlarmEffects(id);
+            if (!t.running) return;
+            t.running = false;
+            cancelAnimationFrame(t.intervalId);
+            document.getElementById('setup-down-' + id).style.opacity = "1";
+            addLogEntry('down-' + id, '<span class="status-stop">[STOP]</span> [' + getFormattedTimestamp() + '] | Απομένουν: ' + formatTimeToString(t.remainingTime));
+        }
+
+        function resetCountdown(id) {
+            const t = countdownTimers[id];
+            t.running = false;
+            cancelAnimationFrame(t.intervalId);
+            clearAlarmEffects(id);
+            t.remainingTime = t.duration;
+            document.getElementById('display-down-' + id).textContent = formatTimeToString(t.duration);
+            document.getElementById('setup-down-' + id).style.opacity = "1";
+            addLogEntry('down-' + id, '<span class="status-reset">[RESET]</span> [' + getFormattedTimestamp() + ']');
+        }
+
+        function autoResetCountdown(id) {
+            const t = countdownTimers[id];
+            t.running = false;
+            cancelAnimationFrame(t.intervalId);
+            clearAlarmEffects(id);
+            t.remainingTime = t.duration;
+            document.getElementById('display-down-' + id).textContent = formatTimeToString(t.duration);
+            document.getElementById('setup-down-' + id).style.opacity = "1";
+            addLogEntry('down-' + id, '<span class="status-reset">[AUTO RESET]</span> [' + getFormattedTimestamp() + '] (Λόγω Landing)');
+        }
+
+        function triggerCountdownAlarm(id) {
+            const t = countdownTimers[id];
+            document.getElementById('timer-down-' + id).classList.add('alarm-active');
+            addLogEntry('down-' + id, '<span class="status-expired">[EXPIRED]</span> [' + getFormattedTimestamp() + ']');
+            
+            t.alarmInterval = setInterval(playAlarmBeep, 500);
+            
+            if (id === 1) {
+                setTimeout(function() {
+                    clearAlarmEffects(1);
+                }, 5000);
+            }
+        }
+
+        function clearAlarmEffects(id) {
+            const t = countdownTimers[id];
+            document.getElementById('timer-down-' + id).classList.remove('alarm-active');
+            if (t.alarmInterval) {
+                clearInterval(t.alarmInterval);
+                t.alarmInterval = null;
+            }
+        }
+
+        function formatTimeToString(ms) {
+            if (ms < 0) ms = 0;
+            let seconds = Math.floor((ms / 1000) % 60);
+            let minutes = Math.floor((ms / (1000 * 60)) % 60);
+            let hours = Math.floor((ms / (1000 * 60 * 60)));
+
+            hours = String(hours).padStart(2, '0');
+            minutes = String(minutes).padStart(2, '0');
+            seconds = String(seconds).padStart(2, '0');
+
+            return hours + ':' + minutes + ':' + seconds;
+        }
+
+        // Η ΔΙΟΡΘΩΜΕΝΗ ΣΥΝΑΡΤΗΣΗ LOG
+        function addLogEntry(domId, text) {
+            const logContainer = document.getElementById('log-' + domId);
+            if (logContainer.innerHTML.includes('Δεν υπάρχουν εγγραφές')) logContainer.innerHTML = '';
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = text;
+            logContainer.insertBefore(entry, logContainer.firstChild);
+        }
+
+        function clearLog(domId, type, id) {
+            document.getElementById('log-' + domId).innerHTML = '<div style="color: #444; font-style: italic;">Δεν υπάρχουν εγγραφές...</div>';
+            if (type === 'up') countUpTimers[id].lapCount = 0;
+        }
+    </script>
+</body>
+</html>
